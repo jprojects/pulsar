@@ -37,6 +37,18 @@ return [
     // Dies que es conserven els informes a storage/reports.
     'report_retention_days' => 30,
 
+    // «Entra amb AFI»: el login únic d'AFI (AFI Login), a més de l'usuari i la contrasenya. Va a config.local.php
+    // sencer (el fragment que dona Cosmo en donar d'alta l'aplicació a AFI Login) amb, a 'users', l'usuari de Pulsar
+    // de cada compte d'AFI (el correu amb què hi entra). Només entren els usuaris que hi siguin.
+    //   'afi_login' => [
+    //       'issuer' => 'https://login.aficat.com', 'client_id' => '…', 'client_secret' => '…',
+    //       'redirect_uri' => 'https://pulsar.…/afi-callback.php',
+    //       'post_logout_uri' => 'https://pulsar.…/login.php',   // opcional: on torna després de sortir d'AFI Login
+    //       'require_2fa' => true,                               // només si s'ha entrat a AFI amb verificació en dos passos
+    //       'users' => ['admin' => 'kim@aficat.com'],
+    //   ],
+    'afi_login' => [],
+
     // API (api.php): nom => token. Posa'ls a config.local.php (fora de git), p. ex.
     //   return ['api_tokens' => ['asteroid' => 'un-token-llarg-i-aleatori']];
     'api_tokens' => [],

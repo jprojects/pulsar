@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('PULSAR_ROOT', dirname(__DIR__));
-define('PULSAR_VERSION', '1.0.1');
+define('PULSAR_VERSION', '1.1.0');
 
 $GLOBALS['pulsar_config'] = require PULSAR_ROOT . '/config.php';
 // Configuració del servidor (tokens de l’API…), fora de git
@@ -206,6 +206,59 @@ function attempt_login(string $username, string $password): bool
     throttle_write($data);
     usleep(400000);
     return false;
+}
+
+// ---------------------------------------------------------------------------
+// «Entra amb AFI» (AFI Login, OpenID Connect): afi.php i afi-callback.php
+// ---------------------------------------------------------------------------
+
+function afi_client(): ?AfiLoginClient
+{
+    $c = (array) config('afi_login', []);
+    foreach (['issuer', 'client_id', 'client_secret', 'redirect_uri'] as $k) {
+        if (empty($c[$k]) || !is_string($c[$k])) {
+            return null;
+        }
+    }
+    return new AfiLoginClient([
+        'issuer' => $c['issuer'],
+        'client_id' => $c['client_id'],
+        'client_secret' => $c['client_secret'],
+        'redirect_uri' => $c['redirect_uri'],
+        'timeout' => (int) ($c['timeout'] ?? 10),
+    ]);
+}
+
+/** Usuari de Pulsar vinculat a un compte d'AFI (afi_login.users: usuari => correu d'entrada a AFI) o null. */
+function afi_username_for(string $afiEmail): ?string
+{
+    $afiEmail = mb_strtolower(trim($afiEmail));
+    $users = config('users', []);
+    foreach ((array) (config('afi_login', [])['users'] ?? []) as $username => $email) {
+        if ($afiEmail !== '' && is_string($email) && mb_strtolower(trim($email)) === $afiEmail && isset($users[$username])) {
+            return (string) $username;
+        }
+    }
+    return null;
+}
+
+/** Obre la sessió d'un usuari que ja ha entrat a AFI Login. */
+function afi_login_as(string $username, array $afiUser): void
+{
+    session_regenerate_id(true);
+    $_SESSION['user'] = $username;
+    $_SESSION['auth_method'] = 'afi';
+    $_SESSION['afi_id_token'] = $afiUser['id_token'];
+}
+
+/** En sortir: l'enllaç per sortir també d'AFI Login (null si no s'hi va entrar amb AFI). */
+function afi_logout_url(): ?string
+{
+    if (($_SESSION['auth_method'] ?? '') !== 'afi' || !($afi = afi_client())) {
+        return null;
+    }
+    $post = config('afi_login', [])['post_logout_uri'] ?? null;
+    return $afi->logoutUrl(is_string($post) && $post !== '' ? $post : null, is_string($_SESSION['afi_id_token'] ?? null) ? $_SESSION['afi_id_token'] : null);
 }
 
 function logout(): void

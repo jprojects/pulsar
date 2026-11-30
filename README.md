@@ -69,6 +69,29 @@ L’`id` de cada comprovació és estable (categoria + títol sense xifres): ser
 L’`site` va sense `https://` perquè el tallafoc d’alguns allotjaments (Webempresa) bloqueja les peticions que porten
 una URL als paràmetres.
 
+## Entra amb AFI
+
+A més de l'usuari i la contrasenya, la pantalla d'accés pot oferir **Entra amb AFI**: el login únic d'AFI
+(AFI Login, `login.aficat.com`). Es dona d'alta Pulsar com a aplicació a Cosmo (AFI Login → Aplicacions), amb
+`https://<pulsar>/afi-callback.php` com a URL de tornada, i el fragment que dona Cosmo va a `config.local.php` amb
+l'usuari de Pulsar de cada compte d'AFI:
+
+```php
+'afi_login' => [
+    'issuer' => 'https://login.aficat.com',
+    'client_id' => '…',
+    'client_secret' => '…',
+    'redirect_uri' => 'https://pulsar.exemple.cat/afi-callback.php',
+    'post_logout_uri' => 'https://pulsar.exemple.cat/login.php',   // opcional (registrada a AFI Login)
+    'require_2fa' => true,                                         // opcional: només amb verificació en dos passos
+    'users' => ['admin' => 'kim@aficat.com'],                      // usuari de Pulsar => correu d'entrada a AFI
+],
+```
+
+Només entren els comptes que AFI Login deixi tornar (amb accés a l'aplicació) **i** que estiguin a `users`. En sortir,
+el login ofereix «Surt també d'AFI Login» (si no, en aquest navegador s'hi torna a entrar sense contrasenya mentre duri
+la sessió d'AFI). `inc/AfiLoginClient.php` és una còpia de `afi-login/client/AfiLoginClient.php`: no s'edita aquí.
+
 ## Seguretat
 
 - Inici de sessió amb hash bcrypt, regeneració de la sessió, CSRF a tots els formularis i bloqueig per IP després de 5 intents fallits.
